@@ -2138,6 +2138,7 @@ dependencies = [
  "database-utils",
  "dependent-entity-utils",
  "dependent-models",
+ "enum-models",
  "futures",
  "itertools 0.14.0",
  "media-models",
@@ -6490,6 +6491,7 @@ name = "router-resolver"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "application-utils",
  "async-graphql",
  "axum",
  "background-models",
