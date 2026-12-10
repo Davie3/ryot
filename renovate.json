@@ -35,8 +35,8 @@
       "semanticCommitType": "chore"
     },
     {
-      "description": "Stay on Node 24, the major upstream's Dockerfile uses",
-      "matchPackageNames": ["node"],
+      "description": "Stay on Node 24, the major upstream's Dockerfile uses; matched by dep name because setup-node's node-version is looked up as actions/node-versions",
+      "matchDepNames": ["node"],
       "allowedVersions": "<25"
     }
   ]
