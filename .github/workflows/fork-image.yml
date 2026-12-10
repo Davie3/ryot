@@ -159,7 +159,6 @@ jobs:
       - name: Build
         env:
           APP_VERSION: ${{ needs.resolve.outputs.tag }}
-          UNKEY_ROOT_KEY: unused
         run: cross build --locked --target "$TARGET" --release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
