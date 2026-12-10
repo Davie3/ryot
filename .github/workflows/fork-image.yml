@@ -46,7 +46,7 @@ jobs:
       tag: ${{ steps.tag.outputs.tag }}
       build: ${{ steps.exists.outputs.build }}
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -64,7 +64,7 @@ jobs:
           tag=$(git tag --merged HEAD --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1)
           echo "tag=$tag"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-      - uses: docker/login-action@28fdb31ff34708d19615a74d67103ddc2ea9725c
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -89,17 +89,17 @@ jobs:
     if: needs.resolve.outputs.build == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: "yarn"
       - run: yarn install --immutable
       - run: yarn turbo run build --filter=@ryot/transactional
       - run: yarn workspace @ryot/transactional copy-templates
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: templates
           retention-days: 1
@@ -112,10 +112,10 @@ jobs:
     if: needs.resolve.outputs.build == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: "yarn"
@@ -126,21 +126,21 @@ jobs:
     needs: [resolve, build-transactional]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: templates
           path: crates/services/notification/templates/
       - name: Extract rust toolchain
         id: toolchain
         run: echo "channel=$(grep channel rust-toolchain.toml | awk -F' = ' '{printf $2}' | tr -d '"')" >> "$GITHUB_OUTPUT"
-      - uses: dtolnay/rust-toolchain@0b1efabc08b657293548b77fb76cc02d26091c7e
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: ${{ steps.toolchain.outputs.channel }}
           targets: ${{ env.TARGET }}
-      - uses: Swatinem/rust-cache@42c55942cfd355e94e6864616f4dbb3392bd2789
+      - uses: Swatinem/rust-cache@c676846f29d98ff6b0106d3608c7ffd4048af17b # v2.9.0
         with:
           key: ${{ env.TARGET }}-release-${{ hashFiles('Cross.toml', 'ci/cross-pre-build.sh') }}
           # A PR's caches are only readable by that PR; saving them would just evict `fork`'s.
@@ -161,7 +161,7 @@ jobs:
           APP_VERSION: ${{ needs.resolve.outputs.tag }}
           UNKEY_ROOT_KEY: unused
         run: cross build --locked --target "$TARGET" --release
-      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
           name: backend-amd64
           path: target/${{ env.TARGET }}/release/backend
@@ -176,14 +176,14 @@ jobs:
     env:
       TAG: ${{ needs.resolve.outputs.tag }}
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           path: ${{ github.workspace }}/artifact/
-      - uses: docker/setup-buildx-action@65d18f8f8a05aab1b2d761032bec9cd5578caadb
-      - uses: docker/build-push-action@9e436ba9f2d7bcd1d038c8e55d039d37896ddc5d
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/build-push-action@ee4ca427a2f43b6a16632044ca514c076267da23 # v6.19.0
         with:
           context: .
           load: true
@@ -220,7 +220,7 @@ jobs:
           proton=$(curl -fsS localhost:8000/api/protondb/1608070 || true)
           echo "ProtonDB route: $proton"
           jq -e 'type == "null" or (.tier | type == "string")' <<<"$proton"
-      - uses: docker/login-action@28fdb31ff34708d19615a74d67103ddc2ea9725c
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         if: github.event_name == 'push' || inputs.publish
         with:
           registry: ghcr.io

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "ignorePresets": [":semanticPrefixFixDepsChoreOthers"],
+  "enabledManagers": ["github-actions", "mise"],
+  "includePaths": [".github/workflows/fork-*.yml", "mise.toml"],
+  "dependencyDashboard": false,
+  "minimumReleaseAge": "7 days",
+  "timezone": "America/Los_Angeles",
+  "prHourlyLimit": 0,
+  "labels": ["dependencies"],
+  "reviewers": ["Davie3"],
+  "platformAutomerge": false,
+  "automergeStrategy": "merge-commit",
+  "semanticCommits": "enabled",
+  "semanticCommitType": "ci",
+  "semanticCommitScope": "fork",
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": { "addLabels": ["security"] },
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "automerge": true
+    },
+    { "matchUpdateTypes": ["major"], "addLabels": ["major", "review"] },
+    { "matchUpdateTypes": ["replacement"], "addLabels": ["review"] },
+    {
+      "description": "Pins have no release timestamp, so stability-days would stay pending forever; they don't change versions",
+      "matchUpdateTypes": ["pin"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Local toolchain, not CI",
+      "matchManagers": ["mise"],
+      "semanticCommitType": "chore"
+    },
+    {
+      "description": "Stay on Node 24, the major upstream's Dockerfile uses",
+      "matchPackageNames": ["node"],
+      "allowedVersions": "<25"
+    }
+  ]
+}
