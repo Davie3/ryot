@@ -11,7 +11,7 @@ and a ProtonDB badge on game pages, published as `ghcr.io/davie3/ryot` (amd64 on
    `is_server_key_validated: true`. The backend and frontend read that flag, so nothing
    else changes.
 2. the ProtonDB badge (below).
-3. this file, `mise.toml` and the two `fork-*.yml` workflows.
+3. this file, `mise.toml`, `renovate.json` and the two `fork-*.yml` workflows.
 
 ### ProtonDB badge
 
@@ -90,8 +90,17 @@ builds and tests without pushing). There is no `latest` tag, so a new major is o
 
 Actions are locked down in the repo settings (Settings → Actions → General): only the ten
 actions the two workflows use are allowed, and every `uses:` must be pinned to a full commit
-SHA. Bumping an action only changes its SHA in the workflow; adding one also means adding it
-to the allowlist. The default `GITHUB_TOKEN` is read-only; each job asks for what it needs.
+SHA, with its tag in a `# vX.Y.Z` comment. Bumping an action only changes its SHA in the
+workflow; adding one also means adding it to the allowlist. The default `GITHUB_TOKEN` is
+read-only; each job asks for what it needs.
+
+## Dependency updates
+
+Renovate updates only the fork's own files: the actions in the two `fork-*.yml` workflows
+(it needs the `# vX.Y.Z` comment to know which tag a SHA is) and Node in `mise.toml`.
+Everything else, from `package.json` and `Cargo.toml` to the `Dockerfile`, is upstream's and
+moves with each sync; Renovate PRs there would only add conflicts. Minor, patch and digest
+updates merge themselves once `Fork image` passes, with a merge commit; majors wait for review.
 
 The build also stops when the tree has a workflow file not listed in `KNOWN_WORKFLOWS`: a new
 upstream workflow arrives enabled with a sync merge. Disable it with `gh workflow disable`,
