@@ -1,7 +1,8 @@
 # Davie3/ryot fork
 
-Upstream [IgnisDa/ryot](https://github.com/IgnisDa/ryot) with a small core-details change
-and a ProtonDB badge on game pages, published as `ghcr.io/davie3/ryot` (amd64 only).
+Upstream [IgnisDa/ryot](https://github.com/IgnisDa/ryot) with a small core-details change,
+a ProtonDB badge on game pages and a dashboard In Progress split by media type, published as
+`ghcr.io/davie3/ryot` (amd64 only).
 
 ## Branch
 
@@ -11,7 +12,8 @@ and a ProtonDB badge on game pages, published as `ghcr.io/davie3/ryot` (amd64 on
    `is_server_key_validated: true`. The backend and frontend read that flag, so nothing
    else changes.
 2. the ProtonDB badge (below).
-3. this file, `mise.toml`, `renovate.json` and the two `fork-*.yml` workflows.
+3. In Progress by media type (below).
+4. this file, `mise.toml`, `renovate.json` and the two `fork-*.yml` workflows.
 
 ### ProtonDB badge
 
@@ -46,6 +48,21 @@ and the badge's query at upstream's field, and drop the `..Default::default()` i
 nothing else needs it. Once upstream's `NODE_BASE_IMAGE` is at least the fork's, take
 upstream's line and drop the `Dockerfile` row.
 
+### In Progress by media type
+
+The dashboard's In Progress section shows one row per media type (games first, then the
+user's other enabled types), so shows don't sit among the games. Each row asks for the
+In Progress collection with `filter.metadata.lot`, which upstream's `collectionContents`
+already supports; a type with nothing in progress gets no row. The collection itself, Ryot's
+automatic collection moves and the API are unchanged.
+
+- Fork-only file: `apps/frontend/app/components/routes/dashboard/in-progress-by-lot.tsx`.
+- Upstream file: `apps/frontend/app/routes/_dashboard._index.tsx`. Its In Progress query
+  (`inProgressCollection`, `collectionContentsInput`, `inProgressCollectionContentsQuery`) and
+  the imports only it used are removed, and the section's body is
+  `<InProgressByLot take={takeInProgress} />`. In a conflict, take upstream's side, then
+  remove that query again and put the component back in the In Progress section.
+
 There is no `main`: upstream is read from the `upstream` remote, and the `Lock main` ruleset
 stops a `main` branch being created here. Upstream's own workflows are disabled in this
 repo's Actions settings.
@@ -56,7 +73,8 @@ repo's Actions settings.
 pushes that tag as branch `sync/vX.Y.Z` and opens a PR into `fork`. Merge it with a merge
 commit (the only method enabled), so the tag stays in `fork`'s history. Conflicts, usually in
 the core-details line or the badge's lines, are resolved in the PR; keep
-`is_server_key_validated: true,` and see [ProtonDB badge](#protondb-badge). A closed PR isn't
+`is_server_key_validated: true,` and see [ProtonDB badge](#protondb-badge) and
+[In Progress by media type](#in-progress-by-media-type). A closed PR isn't
 reopened; a later release gets its own.
 
 The PR runs `Fork image` on its merge into `fork`: it builds and smoke-tests the release
