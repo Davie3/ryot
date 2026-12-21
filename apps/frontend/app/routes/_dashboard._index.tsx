@@ -11,12 +11,8 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import {
 	type CalendarEventPartFragment,
-	CollectionContentsDocument,
-	type CollectionContentsInput,
-	CollectionContentsSortBy,
 	DailyUserActivitiesResponseGroupedBy,
 	DashboardElementLot,
-	GraphqlSortOrder,
 	MinimalUserAnalyticsDocument,
 	TrendingMetadataDocument,
 	UserMetadataRecommendationsDocument,
@@ -29,7 +25,7 @@ import {
 	IconPlayerPlay,
 	IconRotateClockwise,
 } from "@tabler/icons-react";
-import { skipToken, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import CryptoJS from "crypto-js";
 import { type ReactNode, useMemo } from "react";
 import { redirect } from "react-router";
@@ -37,21 +33,17 @@ import { ClientOnly } from "remix-utils/client-only";
 import { match } from "ts-pattern";
 import { useLocalStorage } from "usehooks-ts";
 import { z } from "zod";
-import {
-	DisplayCollectionEntity,
-	ProRequiredAlert,
-	SkeletonLoader,
-} from "~/components/common";
+import { ProRequiredAlert, SkeletonLoader } from "~/components/common";
 import { ApplicationGrid } from "~/components/common/layout";
 import { DisplaySummarySection } from "~/components/common/summary";
 import { MetadataDisplayItem } from "~/components/media/display-items";
+import { InProgressByLot } from "~/components/routes/dashboard/in-progress-by-lot";
 import { dayjsLib } from "~/lib/shared/date-utils";
 import {
 	useCoreDetails,
 	useExpireCacheKeyMutation,
 	useIsMobile,
 	useIsOnboardingTourCompleted,
-	useUserCollections,
 	useUserDetails,
 	useUserPreferences,
 } from "~/lib/shared/hooks";
@@ -84,7 +76,6 @@ export default function Page() {
 	const isMobile = useIsMobile();
 	const coreDetails = useCoreDetails();
 	const userDetails = useUserDetails();
-	const userCollections = useUserCollections();
 	const userPreferences = useUserPreferences();
 	const { startOnboardingTour } = useOnboardingTour();
 	const isOnboardingTourCompleted = useIsOnboardingTourCompleted();
@@ -102,30 +93,6 @@ export default function Page() {
 	const takeUpcoming = dbElm(DashboardElementLot.Upcoming)?.numElements;
 	const takeInProgress = dbElm(DashboardElementLot.InProgress)?.numElements;
 	const daysAheadUpcoming = dbElm(DashboardElementLot.Upcoming)?.numDaysAhead;
-
-	const inProgressCollection = userCollections.find(
-		(c) => c.name === "In Progress",
-	);
-
-	const collectionContentsInput: CollectionContentsInput = {
-		search: { take: takeInProgress },
-		collectionId: inProgressCollection?.id || "",
-		sort: {
-			order: GraphqlSortOrder.Desc,
-			by: CollectionContentsSortBy.LastUpdatedOn,
-		},
-	};
-	const inProgressCollectionContentsQuery = useQuery({
-		queryKey: queryFactory.collections.collectionContents(
-			collectionContentsInput,
-		).queryKey,
-		queryFn: inProgressCollection?.id
-			? () =>
-					clientGqlService.request(CollectionContentsDocument, {
-						input: collectionContentsInput,
-					})
-			: skipToken,
-	});
 
 	const upcomingInput: UserUpcomingCalendarEventInput = takeUpcoming
 		? { nextMedia: takeUpcoming }
@@ -216,26 +183,7 @@ export default function Page() {
 						.with([DashboardElementLot.InProgress, false], ([v, _]) => (
 							<Section key={v} lot={v}>
 								<SectionTitle text="In Progress" />
-								{inProgressCollectionContentsQuery.data ? (
-									inProgressCollectionContentsQuery.data.collectionContents
-										.response.results.items.length > 0 ? (
-										<ApplicationGrid>
-											{inProgressCollectionContentsQuery.data.collectionContents.response.results.items.map(
-												(lm) => (
-													<DisplayCollectionEntity
-														key={lm.entityId}
-														entityId={lm.entityId}
-														entityLot={lm.entityLot}
-													/>
-												),
-											)}
-										</ApplicationGrid>
-									) : (
-										<Text c="dimmed">No media in progress.</Text>
-									)
-								) : (
-									<SkeletonLoader />
-								)}
+								<InProgressByLot take={takeInProgress} />
 							</Section>
 						))
 						.with([DashboardElementLot.Recommendations, false], ([v, _]) => (
