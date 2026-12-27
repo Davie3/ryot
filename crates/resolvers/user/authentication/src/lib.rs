@@ -64,7 +64,8 @@ impl UserAuthenticationMutationResolver {
         gql_ctx: &Context<'_>,
         input: RegisterUserInput,
     ) -> Result<RegisterResult> {
-        let (service, requester_user_id) = self.dependency_and_maybe_user(gql_ctx).await?;
+        let (service, requester_user_id) =
+            self.dependency_and_optional_direct_user(gql_ctx).await?;
         Ok(user_management_operations::register_user(service, requester_user_id, input).await?)
     }
 
@@ -83,7 +84,7 @@ impl UserAuthenticationMutationResolver {
 
     /// Generate an auth token from the current session.
     async fn generate_auth_token(&self, gql_ctx: &Context<'_>) -> Result<String> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         let session_id = self.user_session_id_from_ctx(gql_ctx)?;
         Ok(authentication_operations::generate_auth_token(service, user_id, session_id).await?)
     }
@@ -103,7 +104,7 @@ impl UserAuthenticationMutationResolver {
         &self,
         gql_ctx: &Context<'_>,
     ) -> Result<UserTwoFactorInitiateResponse> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(two_factor_operations::initiate_two_factor_setup(service, user_id).await?)
     }
 
@@ -113,13 +114,13 @@ impl UserAuthenticationMutationResolver {
         gql_ctx: &Context<'_>,
         input: UserTwoFactorSetupInput,
     ) -> Result<UserTwoFactorBackupCodesResponse> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(two_factor_operations::complete_two_factor_setup(service, user_id, input).await?)
     }
 
     /// Disable two-factor authentication for the currently logged in user.
     async fn disable_two_factor(&self, gql_ctx: &Context<'_>) -> Result<bool> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(two_factor_operations::disable_two_factor(service, user_id).await?)
     }
 
@@ -128,7 +129,7 @@ impl UserAuthenticationMutationResolver {
         &self,
         gql_ctx: &Context<'_>,
     ) -> Result<UserTwoFactorBackupCodesResponse> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(two_factor_operations::regenerate_two_factor_backup_codes(service, user_id).await?)
     }
 }
