@@ -41,7 +41,7 @@ impl MiscellaneousSystemMutationResolver {
         gql_ctx: &Context<'_>,
         job_name: BackgroundJob,
     ) -> Result<bool> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(dependent_jobs_utils::deploy_background_job(&user_id, job_name, service).await?)
     }
 
@@ -57,7 +57,7 @@ impl MiscellaneousSystemMutationResolver {
 
     /// Generate a one-time URL for downloading application logs. Admin only.
     async fn generate_log_download_url(&self, gql_ctx: &Context<'_>) -> Result<String> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(miscellaneous_service::generate_log_download_url(service, &user_id).await?)
     }
 

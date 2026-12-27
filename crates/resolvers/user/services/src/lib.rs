@@ -57,7 +57,7 @@ impl UserServicesMutationResolver {
         gql_ctx: &Context<'_>,
         input: CreateOrUpdateUserIntegrationInput,
     ) -> Result<bool> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(
             integration_operations::create_or_update_user_integration(service, user_id, input)
                 .await?,
@@ -70,7 +70,7 @@ impl UserServicesMutationResolver {
         gql_ctx: &Context<'_>,
         integration_id: String,
     ) -> Result<bool> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(
             integration_operations::delete_user_integration(service, user_id, integration_id)
                 .await?,
@@ -83,7 +83,7 @@ impl UserServicesMutationResolver {
         gql_ctx: &Context<'_>,
         input: CreateUserNotificationPlatformInput,
     ) -> Result<String> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(
             notification_operations::create_user_notification_platform(service, user_id, input)
                 .await?,
@@ -96,7 +96,7 @@ impl UserServicesMutationResolver {
         gql_ctx: &Context<'_>,
         input: UpdateUserNotificationPlatformInput,
     ) -> Result<bool> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(
             notification_operations::update_user_notification_platform(service, user_id, input)
                 .await?,
@@ -109,7 +109,7 @@ impl UserServicesMutationResolver {
         gql_ctx: &Context<'_>,
         notification_id: String,
     ) -> Result<bool> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(notification_operations::delete_user_notification_platform(
             service,
             user_id,
@@ -120,7 +120,7 @@ impl UserServicesMutationResolver {
 
     /// Test all notification platforms for the currently logged in user.
     async fn test_user_notification_platforms(&self, gql_ctx: &Context<'_>) -> Result<bool> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(notification_operations::test_user_notification_platforms(service, &user_id).await?)
     }
 }
