@@ -42,6 +42,14 @@ pub async fn perform_import(
     let import_id = db_import_job.id.clone();
     ryot_log!(debug, "Started import job with id {import_id}");
     let uploaded_file_paths = input.uploaded_file_paths();
+    if let Err(error) = job_operations::validate_import_files(&uploaded_file_paths, &user_id, ss) {
+        let mut report = db_import_job.into_active_model();
+        report.was_success = ActiveValue::Set(Some(false));
+        report.finished_on = ActiveValue::Set(Some(Utc::now()));
+        report.update(&ss.db).await?;
+        ryot_log!(warn, "Rejected import {import_id}: {error}");
+        return Ok(());
+    }
     let maybe_import = match input.source {
         ImportSource::Igdb => igdb_importer_service::import(input.igdb.unwrap()).await,
         ImportSource::Plex => plex_importer_service::import(input.url_and_key.unwrap()).await,

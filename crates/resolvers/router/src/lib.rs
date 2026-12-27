@@ -14,7 +14,7 @@ use axum::{
     response::{Html, IntoResponse},
 };
 use background_models::{ApplicationJob, SingleApplicationJob};
-use common_utils::get_temporary_uploads_directory;
+use common_utils::{get_temporary_uploads_directory, temporary_upload_prefix};
 use config_definition::MaskedConfig;
 use database_utils::check_token;
 use dependent_models::{ApplicationCacheKey, EmptyCacheValue, ExpireCacheKeyInput};
@@ -55,7 +55,7 @@ pub async fn upload_file_handler(
     Extension(ss): Extension<Arc<SupportingService>>,
     mut files: Multipart,
 ) -> Result<Json<serde_json::Value>, UploadError> {
-    let (Some(_), Some(session_id)) = (auth.user_id, auth.session_id) else {
+    let (Some(user_id), Some(session_id)) = (auth.user_id, auth.session_id) else {
         return Err(upload_error(StatusCode::UNAUTHORIZED, "NO_SESSION_ID"));
     };
     if !auth.is_direct_session && !matches!(check_token(&session_id, true, &ss).await, Ok(true)) {
@@ -67,6 +67,7 @@ pub async fn upload_file_handler(
     create_dir_all(&uploads_directory)
         .await
         .map_err(internal_error)?;
+    let prefix = temporary_upload_prefix(&user_id);
     let mut res = vec![];
     while let Some(file) = files
         .next_field()
@@ -78,7 +79,7 @@ pub async fn upload_file_handler(
             .bytes()
             .await
             .map_err(|e| upload_error(e.status(), e.body_text()))?;
-        let path = uploads_directory.join(format!("{}-{}", nanoid!(), name));
+        let path = uploads_directory.join(format!("{prefix}{}-{name}", nanoid!()));
         write(&path, data).await.map_err(internal_error)?;
         res.push(path.canonicalize().map_err(internal_error)?);
     }

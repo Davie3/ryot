@@ -120,6 +120,10 @@ pub fn get_temporary_uploads_directory() -> PathBuf {
     PathBuf::from(get_temporary_directory()).join("ryot-uploads")
 }
 
+pub fn temporary_upload_prefix(user_id: &str) -> String {
+    format!("{}-", BASE32.encode(user_id.as_bytes()))
+}
+
 pub fn remove_temporary_upload(path: &str) -> std::io::Result<()> {
     let uploads_directory = get_temporary_uploads_directory().canonicalize()?;
     let path = Path::new(path).canonicalize()?;
