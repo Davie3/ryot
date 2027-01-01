@@ -20,20 +20,26 @@ import {
 	DeleteCollectionDocument,
 	EntityLot,
 	GraphqlSortOrder,
+	MediaLot,
 	type UserCollectionsListQuery,
 } from "@ryot/generated/graphql/backend/graphql";
 import { truncate } from "@ryot/ts-utils";
 import { IconEdit, IconPlus, IconTrashFilled } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { parseAsBoolean, parseAsString } from "nuqs";
+import { parseAsBoolean, parseAsString, parseAsStringEnum } from "nuqs";
 import { Link } from "react-router";
 import { Virtuoso } from "react-virtuoso";
 import { $path } from "safe-routes";
 import {
 	DisplayListDetailsAndRefresh,
 	ProRequiredAlert,
+	SkeletonLoader,
 } from "~/components/common";
 import { DebouncedSearchInput } from "~/components/common/filters";
+import {
+	CollectionLotTabs,
+	useCollectionsByLot,
+} from "~/components/routes/collections/collections-by-lot";
 import { useFiltersState } from "~/lib/hooks/filters/use-state";
 import {
 	useCoreDetails,
@@ -57,14 +63,18 @@ export const meta = () => {
 const defaultSearchFilters = {
 	query: parseAsString.withDefault(""),
 	showHidden: parseAsBoolean.withDefault(false),
+	lot: parseAsStringEnum(Object.values(MediaLot)),
 };
 
 export default function Page() {
 	const userDetails = useUserDetails();
-	const collections = useUserCollections();
 	const { open: openCollectionModal } = useCreateOrUpdateCollectionModal();
 	const { filters: searchFilters, updateFilters } =
 		useFiltersState(defaultSearchFilters);
+	const { collections, isLoading } = useCollectionsByLot(
+		useUserCollections(),
+		searchFilters.lot,
+	);
 
 	const query = searchFilters.query;
 	const showHidden = searchFilters.showHidden;
@@ -100,6 +110,10 @@ export default function Page() {
 						</ActionIcon>
 					</Flex>
 				</Group>
+				<CollectionLotTabs
+					lot={searchFilters.lot}
+					onChange={(lot) => updateFilters({ lot })}
+				/>
 				<DebouncedSearchInput
 					value={query}
 					placeholder="Search collections"
@@ -117,16 +131,25 @@ export default function Page() {
 						/>
 					) : null}
 				</Group>
-				<Virtuoso
-					style={{ height: "80vh" }}
-					data={filteredCollections}
-					itemContent={(index) => {
-						const c = filteredCollections[index];
-						return (
-							<DisplayCollection key={c.id} index={index} collection={c} />
-						);
-					}}
-				/>
+				{isLoading ? (
+					<SkeletonLoader />
+				) : (
+					<Virtuoso
+						style={{ height: "80vh" }}
+						data={filteredCollections}
+						itemContent={(index) => {
+							const c = filteredCollections[index];
+							return (
+								<DisplayCollection
+									key={c.id}
+									index={index}
+									collection={c}
+									lot={searchFilters.lot}
+								/>
+							);
+						}}
+					/>
+				)}
 			</Stack>
 		</Container>
 	);
@@ -139,6 +162,7 @@ const IMAGES_CONTAINER_WIDTH = 250;
 
 const DisplayCollection = (props: {
 	index: number;
+	lot: MediaLot | null;
 	collection: Collection;
 }) => {
 	const userDetails = useUserDetails();
@@ -175,9 +199,11 @@ const DisplayCollection = (props: {
 	});
 
 	const { data: collectionImages } = useQuery({
-		queryKey: queryFactory.collections.collectionDetailsImages(
-			props.collection.id,
-		).queryKey,
+		queryKey: [
+			...queryFactory.collections.collectionDetailsImages(props.collection.id)
+				.queryKey,
+			props.lot,
+		],
 		queryFn: async () => {
 			const { collectionContents } = await clientGqlService.request(
 				CollectionContentsDocument,
@@ -185,6 +211,7 @@ const DisplayCollection = (props: {
 					input: {
 						search: { take: 10 },
 						collectionId: props.collection.id,
+						filter: props.lot ? { metadata: { lot: props.lot } } : undefined,
 						sort: {
 							order: GraphqlSortOrder.Desc,
 							by: CollectionContentsSortBy.LastUpdatedOn,
@@ -274,7 +301,13 @@ const DisplayCollection = (props: {
 					<Group justify="space-between">
 						<Anchor
 							component={Link}
-							to={$path("/collections/:id", { id: props.collection.id })}
+							to={$path(
+								"/collections/:id",
+								{ id: props.collection.id },
+								props.lot
+									? { metadataLot: props.lot, entityLot: EntityLot.Metadata }
+									: {},
+							)}
 						>
 							<Title order={4}>
 								{truncate(props.collection.name, { length: 20 })}
