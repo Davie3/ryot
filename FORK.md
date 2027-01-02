@@ -85,7 +85,8 @@ repo's Actions settings.
 
 ## Upstream releases
 
-`fork-sync.yml` runs daily. When upstream has a `vX.Y.Z` tag that `fork` doesn't contain, it
+`fork-sync.yml` runs daily. When upstream's newest `v10.x.y` tag (see
+[Held on v10](#held-on-v10)) isn't in `fork`, it
 pushes that tag as branch `sync/vX.Y.Z` and opens a PR into `fork`. Merge it with a merge
 commit (the only method enabled), so the tag stays in `fork`'s history. Conflicts, usually in
 the core-details line or the badge's lines, are resolved in the PR; keep
@@ -109,6 +110,16 @@ git fetch upstream --tags
 git push origin 'vX.Y.Z^{commit}:refs/heads/sync/vX.Y.Z'
 gh workflow run fork-sync.yml -R Davie3/ryot
 ```
+
+### Held on v10
+
+The sync only considers `v10.x.y` tags (the `grep` in `fork-sync.yml`), so upstream v11 isn't
+offered. v11 is a rewrite, not a merge: the GraphQL API is gone, so the badge and In Progress
+changes would need rebuilding, and the first start converts data one-way
+([upgrade guide](https://docs.ryot.io/self-hosting/upgrading.html#upgrade-from-v10-to-v11)).
+It also moves from GPLv3 to the Elastic License 2.0, which forbids circumventing the license
+key functionality, so the core-details change can't carry over to v11. Moving to v11 means
+dropping that change and widening the `grep`.
 
 ## Image builds
 
