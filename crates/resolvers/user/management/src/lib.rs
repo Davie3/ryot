@@ -59,7 +59,7 @@ impl GraphqlDependencyInjector for UserManagementMutationResolver {
 impl UserManagementMutationResolver {
     /// Delete a user. The account deleting the user must be an `Admin`.
     async fn delete_user(&self, gql_ctx: &Context<'_>, to_delete_user_id: String) -> Result<bool> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(user_management_operations::delete_user(service, user_id, to_delete_user_id).await?)
     }
 
@@ -70,7 +70,7 @@ impl UserManagementMutationResolver {
         gql_ctx: &Context<'_>,
         to_reset_user_id: String,
     ) -> Result<UserResetResult> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(user_management_operations::reset_user(service, user_id, to_reset_user_id).await?)
     }
 
@@ -80,7 +80,8 @@ impl UserManagementMutationResolver {
         gql_ctx: &Context<'_>,
         input: UpdateUserInput,
     ) -> Result<StringIdObject> {
-        let (service, requester_user_id) = self.dependency_and_maybe_user(gql_ctx).await?;
+        let (service, requester_user_id) =
+            self.dependency_and_optional_direct_user(gql_ctx).await?;
         Ok(user_management_operations::update_user(input, service, requester_user_id).await?)
     }
 
@@ -90,7 +91,7 @@ impl UserManagementMutationResolver {
         gql_ctx: &Context<'_>,
         input: UserPreferences,
     ) -> Result<bool> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(user_preferences_operations::update_user_preference(service, &user_id, input).await?)
     }
 
@@ -100,7 +101,8 @@ impl UserManagementMutationResolver {
         gql_ctx: &Context<'_>,
         input: GetPasswordChangeSessionInput,
     ) -> Result<GetPasswordChangeSessionResponse> {
-        let (service, requester_user_id) = self.dependency_and_maybe_user(gql_ctx).await?;
+        let (service, requester_user_id) =
+            self.dependency_and_optional_direct_user(gql_ctx).await?;
         Ok(password_change_operations::get_password_change_session(
             service,
             requester_user_id,
@@ -130,7 +132,7 @@ impl UserManagementMutationResolver {
         gql_ctx: &Context<'_>,
         input: CreateAccessLinkInput,
     ) -> Result<StringIdObject> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(access_link_operations::create_access_link(service, input, user_id).await?)
     }
 
@@ -150,8 +152,11 @@ impl UserManagementMutationResolver {
         gql_ctx: &Context<'_>,
         access_link_id: String,
     ) -> Result<bool> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
-        Ok(authentication_operations::revoke_access_link(service, &user_id, access_link_id).await?)
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
+        Ok(
+            authentication_operations::revoke_access_link(service, &user_id, access_link_id)
+                .await?,
+        )
     }
 
     /// Generate a user impersonation link. Requires admin access token.

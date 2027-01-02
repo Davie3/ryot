@@ -1,19 +1,56 @@
-use std::sync::Arc;
+use std::{path::Path, sync::Arc};
 
-use anyhow::{Result, anyhow};
+use anyhow::{Result, anyhow, ensure};
 use background_models::{ApplicationJob, SingleApplicationJob};
 use chrono::Utc;
-use common_utils::ryot_log;
+use common_utils::{get_temporary_uploads_directory, ryot_log, temporary_upload_prefix};
 use database_models::{import_report, prelude::ImportReport};
 use media_models::DeployImportJobInput;
 use sea_orm::{ActiveModelTrait, ActiveValue, ColumnTrait, EntityTrait, QueryFilter, QueryOrder};
 use supporting_service::SupportingService;
+
+pub(super) fn validate_import_files(
+    paths: &[String],
+    user_id: &str,
+    ss: &SupportingService,
+) -> Result<()> {
+    if paths.is_empty() {
+        return Ok(());
+    }
+    let prefix = temporary_upload_prefix(user_id);
+    let max_bytes = ss.config.server.max_file_size_mb as u64 * 1024 * 1024;
+    let directory = get_temporary_uploads_directory();
+    let invalid = || anyhow!("Invalid import upload");
+    ensure!(
+        directory
+            .symlink_metadata()
+            .map_err(|_| invalid())?
+            .is_dir(),
+        invalid()
+    );
+    let directory = directory.canonicalize().map_err(|_| invalid())?;
+    for path in paths {
+        let path = Path::new(path);
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or_else(invalid)?;
+        ensure!(
+            name.starts_with(&prefix) && path.as_os_str() == directory.join(name).as_os_str(),
+            invalid()
+        );
+        let metadata = path.symlink_metadata().map_err(|_| invalid())?;
+        ensure!(metadata.is_file() && metadata.len() <= max_bytes, invalid());
+    }
+    Ok(())
+}
 
 pub async fn deploy_import_job(
     ss: &Arc<SupportingService>,
     user_id: String,
     input: DeployImportJobInput,
 ) -> Result<bool> {
+    validate_import_files(&input.uploaded_file_paths(), &user_id, ss)?;
     let queued_at = Utc::now();
     let report = import_report::ActiveModel {
         progress: ActiveValue::Set(None),

@@ -157,6 +157,17 @@ pub trait GraphqlDependencyInjector {
         Ok((service, user_id))
     }
 
+    async fn dependency_and_optional_direct_user<'a>(
+        &self,
+        ctx: &Context<'a>,
+    ) -> GraphqlResult<(&'a Arc<SupportingService>, Option<String>)> {
+        if ctx.data_unchecked::<AuthContext>().user_id.is_none() {
+            return Ok((self.dependency(ctx), None));
+        }
+        let (service, user_id) = self.dependency_and_direct_user(ctx).await?;
+        Ok((service, Some(user_id)))
+    }
+
     async fn dependency_and_direct_user<'a>(
         &self,
         ctx: &Context<'a>,
