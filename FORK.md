@@ -1,8 +1,8 @@
 # Davie3/ryot fork
 
 Upstream [IgnisDa/ryot](https://github.com/IgnisDa/ryot) with a small core-details change,
-a ProtonDB badge on game pages and a dashboard In Progress split by media type, published as
-`ghcr.io/davie3/ryot` (amd64 only).
+a ProtonDB badge on game pages, a dashboard In Progress split by media type and media type
+tabs on the collections list, published as `ghcr.io/davie3/ryot` (amd64 only).
 
 ## Branch
 
@@ -13,7 +13,8 @@ a ProtonDB badge on game pages and a dashboard In Progress split by media type, 
    else changes.
 2. the ProtonDB badge (below).
 3. In Progress by media type (below).
-4. this file, `mise.toml`, `renovate.json` and the two `fork-*.yml` workflows.
+4. collections by media type (below).
+5. this file, `mise.toml`, `renovate.json` and the two `fork-*.yml` workflows.
 
 ### ProtonDB badge
 
@@ -62,6 +63,21 @@ automatic collection moves and the API are unchanged.
   the imports only it used are removed, and the section's body is
   `<InProgressByLot take={takeInProgress} />`. In a conflict, take upstream's side, then
   remove that query again and put the component back in the In Progress section.
+
+### Collections by media type
+
+`/collections/list` has a tab for All and for each enabled media type with something in the
+library (games first; no tabs with only one type). A type's tab lists the collections that
+contain it, with counts and covers from that type only, and opens them with the contents
+filter already set (`?entityLot=METADATA&metadataLot=…`). The tab is in the URL as `lot`.
+Counts use `filter.metadata.lot`, as above, with one small request per collection.
+
+- Fork-only file:
+  `apps/frontend/app/components/routes/collections/collections-by-lot.tsx`.
+- Upstream file: `apps/frontend/app/routes/_dashboard.collections.list.tsx`. `lot` is added to
+  the search filters, `useUserCollections()` is wrapped in `useCollectionsByLot`,
+  `<CollectionLotTabs>` goes above the search box, a skeleton replaces the list while counts
+  load, and `DisplayCollection` takes `lot` for its cover query (key and filter) and its link.
 
 There is no `main`: upstream is read from the `upstream` remote, and the `Lock main` ruleset
 stops a `main` branch being created here. Upstream's own workflows are disabled in this
